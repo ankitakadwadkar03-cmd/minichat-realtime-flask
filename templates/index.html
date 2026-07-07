@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>MiniChat</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            height: 100vh;
+            background: linear-gradient(135deg, #833ab4, #fd1d1d, #fcb045);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .chat-container {
+            width: 430px;
+            max-width: 95%;
+            height: 640px;
+            background: #ffffff;
+            border-radius: 24px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.25);
+        }
+
+        .chat-header {
+            background: #ffffff;
+            padding: 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .avatar {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #833ab4, #fd1d1d, #fcb045);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 18px;
+        }
+
+        .header-text h2 {
+            margin: 0;
+            font-size: 20px;
+            color: #111827;
+        }
+
+        .header-text p {
+            margin: 3px 0 0;
+            font-size: 13px;
+            color: #6b7280;
+        }
+
+        #messages {
+            flex: 1;
+            padding: 18px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            background: #ffffff;
+        }
+
+        .welcome {
+            text-align: center;
+            color: #6b7280;
+            background: #f3f4f6;
+            font-size: 13px;
+            padding: 8px 12px;
+            border-radius: 16px;
+            margin: 0 auto 16px;
+        }
+
+        .message {
+            max-width: 75%;
+            padding: 10px 14px 6px;
+            margin-bottom: 12px;
+            border-radius: 18px;
+            word-wrap: break-word;
+            font-size: 15px;
+            line-height: 1.4;
+        }
+
+        .sent {
+            align-self: flex-end;
+            color: white;
+            background: linear-gradient(135deg, #7c3aed, #2563eb);
+            border-bottom-right-radius: 5px;
+        }
+
+        .received {
+            align-self: flex-start;
+            color: #111827;
+            background: #f3f4f6;
+            border-bottom-left-radius: 5px;
+        }
+
+        .time {
+            display: block;
+            font-size: 11px;
+            opacity: 0.75;
+            text-align: right;
+            margin-top: 4px;
+        }
+
+        .input-area {
+            display: flex;
+            padding: 12px;
+            background: #ffffff;
+            gap: 10px;
+            border-top: 1px solid #e5e7eb;
+        }
+
+        #messageInput {
+            flex: 1;
+            padding: 13px 16px;
+            border: 1px solid #d1d5db;
+            border-radius: 24px;
+            outline: none;
+            font-size: 15px;
+            background: #ffffff;
+            color: #111827;
+        }
+
+        #messageInput:focus {
+            border-color: #7c3aed;
+        }
+
+        #messageInput::placeholder {
+            color: #9ca3af;
+        }
+
+        button {
+            width: 48px;
+            height: 48px;
+            border: none;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #7c3aed, #2563eb);
+            color: white;
+            cursor: pointer;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="chat-container">
+
+        <div class="chat-header">
+            <div class="avatar">M</div>
+
+            <div class="header-text">
+                <h2>MiniChat</h2>
+                <p>● Active now</p>
+            </div>
+        </div>
+
+        <div id="messages">
+            <div class="welcome">Real-time DM connected</div>
+        </div>
+
+        <div class="input-area">
+            <input id="messageInput" type="text" placeholder="Message...">
+            <button onclick="sendMessage()">➤</button>
+        </div>
+
+    </div>
+
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+
+    <script>
+        const socket = io();
+
+        let mySocketId = "";
+
+        const messagesDiv = document.getElementById("messages");
+        const messageInput = document.getElementById("messageInput");
+
+        socket.on("connect", function() {
+            mySocketId = socket.id;
+        });
+
+        function getCurrentTime() {
+            const now = new Date();
+
+            return now.toLocaleTimeString([], {
+                hour: "2-digit",
+                minute: "2-digit"
+            });
+        }
+
+        function addMessage(text, type) {
+            const div = document.createElement("div");
+            const time = document.createElement("span");
+
+            div.className = "message " + type;
+            div.textContent = text;
+
+            time.className = "time";
+            time.textContent = getCurrentTime();
+
+            div.appendChild(time);
+            messagesDiv.appendChild(div);
+
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        function sendMessage() {
+            const message = messageInput.value.trim();
+
+            if (message === "") {
+                return;
+            }
+
+            socket.emit("chat_message", message);
+
+            messageInput.value = "";
+            messageInput.focus();
+        }
+
+        socket.on("chat_message", function(data) {
+            if (data.sender_id === mySocketId) {
+                addMessage(data.text, "sent");
+            } else {
+                addMessage(data.text, "received");
+            }
+        });
+
+        messageInput.addEventListener("keypress", function(event) {
+            if (event.key === "Enter") {
+                sendMessage();
+            }
+        });
+    </script>
+
+</body>
+</html>
